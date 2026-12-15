@@ -173,9 +173,34 @@ The eight rows in [worked_example_region1.csv](../results/rq1/worked_example_reg
 | EEG theta-band power–Qwen | −0.0238095238 |
 | EEG theta-band power–GLM | 0.4285714286 |
 
-Thus region 1 contributes to the gray band in the EEG–Qwen panel and the
-0.30–0.50 band in the EEG–GLM panel. The 75% requirement applies to the category's
-proportion of positive regions, not to every coefficient of every retained region.
+Region 1 contributes to the gray band in the EEG–Qwen panel and the
+0.30–0.50 band in the EEG–GLM panel.
+
+## What the 75% figure counts
+
+Each bar counts regions with a positive Spearman correlation (`rho > 0`)
+among the displayed regions in one code category and panel. For example,
+21 of 28 control-flow regions have a positive correlation in the Attention–Qwen
+panel, so the positive share is 75%. Even a small positive coefficient counts.
+
+| Code category | Attention–Qwen | Attention–GLM | EEG theta–Qwen | EEG theta–GLM |
+|---|---:|---:|---:|---:|
+| Control flow | 21/28 | 21/28 | 21/28 | 21/28 |
+| Calls / returns | 18/24 | 18/24 | 18/24 | 18/24 |
+| Array expressions | 10/12 | 9/12 | 9/12 | 9/12 |
+| Scalar / other | 14/17 | 13/17 | 13/17 | 13/17 |
+| **All displayed regions** | **63/81** | **61/81** | **61/81** | **61/81** |
+
+Of the 16 category-by-panel bars, **11 equal 75% and 5 exceed 75%**.
+The [selection procedure](../provenance/rq1_region_selection.json) required
+at least 75% positive correlations in each bar when choosing the displayed
+subset. These counts describe the selected examples only.
+
+A separate count answers how many individual coefficients exceed 0.75.
+Among the [81 displayed regions](../results/rq1/figure4_retained_four_categories_regions.csv),
+**12 have `rho > 0.75` in at least one panel**. The four counts in table
+order are 9, 2, 1 and 3. A region can qualify in multiple panels.
+The figure uses no such cutoff on individual coefficients.
 
 ## Selection and category assignment
 
