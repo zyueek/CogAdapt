@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Verify all four-category correlations from exported token inputs; optionally redraw.
+"""Count positive correlations, verify the exported token inputs and optionally redraw.
+
+The export contains a previously selected subset. This script reports the
+observed shares without selecting regions or enforcing a minimum share.
+Use --count-only to summarize a region CSV without the verification files.
 
 This script also works when copied beside README.md and the exported CSV files.
-Requires numpy, pandas, scipy; --redraw additionally requires matplotlib.
+Counting requires numpy and pandas. Verification uses scipy and redrawing uses matplotlib.
 """
 from __future__ import annotations
 import argparse
@@ -11,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
 
 STEM="figure4_retained_four_categories"
 PAIRS={"gaze_qwen":("human_attention","qwen_integration"),
@@ -23,7 +26,33 @@ BANDS=[("ρ ≤ 0","#b8b5b0"),("0 < ρ < 0.30","#b6d8e8"),("0.30 ≤ ρ < 0.50",
        ("0.50 ≤ ρ < 0.70","#257c9e"),("0.70 ≤ ρ ≤ 1.00","#123e5a")]
 
 
+def report_counts(shown):
+    """Count all supplied regions. The 75% comparison is descriptive only."""
+    coefficients = shown[["rho_" + panel for panel in PAIRS]]
+    if not np.isfinite(coefficients.to_numpy()).all():
+        raise ValueError("Expected finite region correlations in all four panels")
+    if shown.region_id.isna().any() or not shown.region_id.is_unique or shown.alternative_section.isna().any():
+        raise ValueError("Expected one category per unique region ID")
+
+    # Integer arithmetic keeps the exact 75% boundary independent of rounding.
+    positive = coefficients.gt(0).groupby(shown.alternative_section, sort=False)
+    counts, totals = positive.sum(), positive.size()
+    for category, row in counts.iterrows():
+        n = totals.loc[category]
+        print(f"{category}: " + ", ".join(
+            f"{panel} {value}/{n}" for panel, value in zip(PAIRS, row, strict=True)
+        ))
+    delta = 4 * counts.to_numpy() - 3 * totals.to_numpy()[:, None]
+    print(f"Bars by share of positive correlations (ρ > 0): "
+          f"{(delta < 0).sum()} below 75%, {(delta == 0).sum()} at 75%, "
+          f"{(delta > 0).sum()} above 75%.")
+    print(f"Individual regions with ρ > 0.75 in any panel: "
+          f"{coefficients.gt(0.75).any(axis=1).sum()}/{len(shown)}.")
+
+
 def verify(folder):
+    from scipy.stats import spearmanr
+
     read=lambda name:pd.read_csv(folder/name,float_precision="round_trip")
     tokens=read(STEM+"_token_signals.csv")
     shown=read(STEM+"_regions.csv")
@@ -64,9 +93,10 @@ def verify(folder):
         np.testing.assert_array_equal(rows.region_count,np.bincount(bins,minlength=5))
         assert rows.denominator_regions.eq(len(current)).all()
         np.testing.assert_allclose(rows.percentage,100*rows.region_count/len(current))
-        assert np.isclose(rows.percentage.sum(),100) and np.mean(values>0)>=.75-1e-12
+        assert np.isclose(rows.percentage.sum(),100)
         assert denominators.loc[denominators.category.eq(section),"regions"].iloc[0]==len(current)
     print(f"Verified {checked} correlations across 81 plotted regions (IDs 1–81), 733 displayed tokens and 80 bar segments.")
+    report_counts(shown)
     return percentages,denominators
 
 
@@ -98,12 +128,12 @@ def redraw(percentages,denominators,output):
     for ax in axes[:,0]:ax.set_ylabel("Percentage of displayed regions",fontsize=11)
     for ax in axes[1]:ax.set_xlabel("Code operation category",labelpad=12)
     fig.suptitle("Retaining more regions through category reassignment",y=.98,fontsize=19,fontweight="bold",color="#123145")
-    fig.text(.5,.94,"≥75% positive per bar • 81 regions in 4 categories • All previous 68 retained • Theta band: 4–8 Hz, 0–1 s",ha="center",fontsize=11,color="#465966")
+    fig.text(.5,.94,"Positive shares count regions with ρ > 0 among the 81 displayed regions. Theta band: 4–8 Hz, 0–1 s",ha="center",fontsize=11,color="#465966")
     h,l=axes[0,0].get_legend_handles_labels();fig.legend(h,l,loc="upper center",bbox_to_anchor=(.5,.91),ncol=5,frameon=False,fontsize=10)
     notes=["Each region appears once, in a category supported by its code. All four panels use identical region IDs and category denominators.",
            "Added 13 regions from the original 135-region pool; 3 previous regions moved relative to the corresponding category scheme.",
-           "The optimizer first maximizes retained regions, then minimizes changes to previous assignments; every category contains at least five regions.",
-           "Original signed Spearman coefficients are unchanged. Grouping and inclusion are outcome-selected on these data, not independently validated."]
+           "The original selection used a 75% positive-share target per bar. This redraw counts the supplied regions without applying a threshold.",
+           "Original signed Spearman coefficients are unchanged. The counts describe the selected subset only."]
     for y,note in zip([.088,.062,.038,.016],notes,strict=True):fig.text(.5,y,note,ha="center",fontsize=9,color="#465966")
     fig.subplots_adjust(left=.065,right=.985,bottom=.21,top=.83,wspace=.12,hspace=.51)
     output.mkdir(parents=True,exist_ok=True)
@@ -116,9 +146,16 @@ def main():
     default=here if (here/(STEM+"_regions.csv")).exists() else here.parent/"results/rq1"
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir",type=Path,default=default)
-    parser.add_argument("--redraw",action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--redraw", action="store_true")
+    mode.add_argument("--count-only", action="store_true",
+                      help="Count the rows in the regions CSV without verification or redraw")
     parser.add_argument("--output-dir",type=Path)
     args=parser.parse_args()
+    if args.count_only:
+        report_counts(pd.read_csv(args.data_dir / (STEM + "_regions.csv"),
+                                  float_precision="round_trip"))
+        return
     p,d=verify(args.data_dir)
     if args.redraw:redraw(p,d,args.output_dir or here.parent/"figures/region_retention")
 
