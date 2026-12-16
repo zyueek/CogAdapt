@@ -145,8 +145,8 @@
     },
     {
       "path": "figures/region_retention/figure4_retained_four_categories.png",
-      "sha256": "5aff96ab02d6c35aae05d79cd5e1e08aa639e77b0098a67a419428789d8ae2a9",
-      "transformation": "Unchanged numerical export or figure from the selected four-category Figure 4; panel labels use Attention."
+      "sha256": "55aee876880c18e0819b11dfa7934cb13296f1b9d69fe777576a1a1d95500769",
+      "transformation": "Compact PNG with the original title, axes and data. Panel order, correlation bands and region membership match the annotated PDF."
     },
     {
       "path": "results/rq1/allowed_code_predicates.csv",

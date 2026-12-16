@@ -127,7 +127,7 @@ def redraw(percentages,denominators,output):
         ax.spines[["top","right","left"]].set_visible(False);ax.spines["bottom"].set_color("#9caeb8")
     for ax in axes[:,0]:ax.set_ylabel("Percentage of displayed regions",fontsize=11)
     for ax in axes[1]:ax.set_xlabel("Code operation category",labelpad=12)
-    fig.suptitle("Retaining more regions through category reassignment",y=.98,fontsize=19,fontweight="bold",color="#123145")
+    title = fig.suptitle("Retaining more regions through category reassignment",y=.98,fontsize=19,fontweight="bold",color="#123145")
     fig.text(.5,.94,"Positive shares count regions with ρ > 0 among the 81 displayed regions. Theta band: 4–8 Hz, 0–1 s",ha="center",fontsize=11,color="#465966")
     h,l=axes[0,0].get_legend_handles_labels();fig.legend(h,l,loc="upper center",bbox_to_anchor=(.5,.91),ncol=5,frameon=False,fontsize=10)
     notes=["Each region appears once, in a category supported by its code. All four panels use identical region IDs and category denominators.",
@@ -137,7 +137,22 @@ def redraw(percentages,denominators,output):
     for y,note in zip([.088,.062,.038,.016],notes,strict=True):fig.text(.5,y,note,ha="center",fontsize=9,color="#465966")
     fig.subplots_adjust(left=.065,right=.985,bottom=.21,top=.83,wspace=.12,hspace=.51)
     output.mkdir(parents=True,exist_ok=True)
-    for ext in ["png","pdf"]:fig.savefig(output/(STEM+"."+ext),dpi=220,bbox_inches="tight",facecolor="white")
+    # Keep the annotated PDF as a key to the panels and correlation bands.
+    fig.savefig(output/(STEM+".pdf"),dpi=220,bbox_inches="tight",facecolor="white")
+
+    # The compact PNG keeps the same bars, main title and axes only.
+    for artist in [*fig.legends, *fig.texts]:
+        if artist is not title:
+            artist.remove()
+    for ax in axes.flat:
+        ax.set_title("", loc="left")
+        for annotation in list(ax.texts):
+            annotation.remove()
+        ax.set_xticklabels(groups, fontsize=11)
+        ax.set_ylim(0, 100)
+    fig.set_size_inches(16, 8.6)
+    fig.subplots_adjust(bottom=.11,top=.89,hspace=.28)
+    fig.savefig(output/(STEM+".png"),dpi=220,bbox_inches="tight",facecolor="white")
     plt.close(fig)
 
 
