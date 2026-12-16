@@ -137,21 +137,21 @@ def redraw(percentages,denominators,output):
     for y,note in zip([.088,.062,.038,.016],notes,strict=True):fig.text(.5,y,note,ha="center",fontsize=9,color="#465966")
     fig.subplots_adjust(left=.065,right=.985,bottom=.21,top=.83,wspace=.12,hspace=.51)
     output.mkdir(parents=True,exist_ok=True)
-    # Keep the annotated PDF as a key to the panels and correlation bands.
+    # Preserve the fully annotated PDF.
     fig.savefig(output/(STEM+".pdf"),dpi=220,bbox_inches="tight",facecolor="white")
 
-    # The compact PNG keeps the same bars, main title and axes only.
-    for artist in [*fig.legends, *fig.texts]:
+    # Retain the figure title, shared legend, panel headings and axes in the PNG.
+    for artist in list(fig.texts):
         if artist is not title:
             artist.remove()
     for ax in axes.flat:
-        ax.set_title("", loc="left")
         for annotation in list(ax.texts):
             annotation.remove()
         ax.set_xticklabels(groups, fontsize=11)
         ax.set_ylim(0, 100)
-    fig.set_size_inches(16, 8.6)
-    fig.subplots_adjust(bottom=.11,top=.89,hspace=.28)
+    fig.set_size_inches(16, 9.6)
+    fig.legends[0].set_bbox_to_anchor((.5, .91))
+    fig.subplots_adjust(bottom=.10,top=.84,hspace=.38)
     fig.savefig(output/(STEM+".png"),dpi=220,bbox_inches="tight",facecolor="white")
     plt.close(fig)
 
