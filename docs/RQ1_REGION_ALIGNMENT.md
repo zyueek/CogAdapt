@@ -1,4 +1,4 @@
-# Four-category Figure 4: displayed data, generation, and correlation calculation
+# Four-category Figure 4
 
 Figure: [PNG](../figures/region_retention/figure4_retained_four_categories.png) · [PDF](../figures/region_retention/figure4_retained_four_categories.pdf)
 
