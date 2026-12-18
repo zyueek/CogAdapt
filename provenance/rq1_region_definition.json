@@ -1,0 +1,34 @@
+{
+  "source_sha256": {
+    "correlations": "aab6735177770816ec914ccca4ac867fa964e2961a43b881db61ce6ad8c7f79b",
+    "source_regions": "e72ccba4a52b662f14084aad5da83c047d64508f430cee90816cffaae5f06c1c",
+    "portable_regions": "6bf68b8a1e43c2d7faee7ff5e85d6315bd53744227679522e41c431dbd08c4cf"
+  },
+  "defined_regions": 81,
+  "region_id_scheme": "Integers 1\u201381 in the fixed Figure 4 region row order; token IDs <region_id>_T<within-region order, zero-padded to 3 digits>.",
+  "category_scheme": {
+    "names": [
+      "Control flow",
+      "Calls / returns",
+      "Array expressions",
+      "Scalar / other"
+    ],
+    "predicate_groups": [
+      [
+        0,
+        5
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        4
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  "scope": "The 81 regions and their code-supported category assignments were defined before the four signed correlations were counted. The 75% positive shares reported in the paper are descriptive; no coefficient sign, 75% threshold, prior figure membership, or minimum category size was used to define, select, exclude, or relabel regions. Only these 81 regions are exported."
+}

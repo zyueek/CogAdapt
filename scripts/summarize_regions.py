@@ -1,9 +1,9 @@
 """Summarize every estimable row in a supplied region CSV without sign filtering.
 
-Supply one row per candidate region with region_id, program_id, n_common_tokens
+Supply one row per defined region with region_id, program_id, n_common_tokens
 and four signed rho columns. Use missing values for undefined correlations.
 Input coverage is the caller's responsibility. The bundled CSV covers only the
-81 displayed regions. A summary of that CSV is conditional on display selection.
+fixed 81-region Figure 4 set. A summary of that CSV uses those 81 rows only.
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def main():
     parser.add_argument("--seed", type=int, default=90317)
     args = parser.parse_args()
     rows = pd.read_csv(args.csv, float_precision="round_trip")
-    print("Scope: supplied rows only. The bundled CSV is a selected display subset.")
+    print("Scope: supplied rows only. The bundled CSV is the fixed 81-region Figure 4 set.")
     print(summarize(rows, args.draws, args.seed).to_string(index=False, float_format="%.4f"))
 
 

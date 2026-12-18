@@ -1,7 +1,7 @@
 {
   "scope": "CPU-only validation of the selective review artifact; not a new LLM experiment",
-  "unit_tests_passed": 14,
-  "unit_tests_skipped_in_preparation_environment": 0,
+  "unit_tests_passed": 18,
+  "unit_tests_skipped_in_preparation_environment": 4,
   "hashed_exports_verified": 20,
   "verbatim_source_excerpts_verified": 18,
   "paper_runs_verified": 24,
@@ -19,19 +19,20 @@
   "new_model_generations": 0,
   "new_benchmark_executions": 0,
   "preparation_environment_packages": {
-    "numpy": "1.26.4",
-    "scipy": "1.16.0",
-    "pandas": "2.2.2",
-    "matplotlib": "3.10.8",
-    "torch": "2.7.0"
+    "python": "3.12.14",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "2.2.3",
+    "matplotlib": "3.11.2",
+    "torch": "not installed"
   },
   "historical_model_experiment_runtime": "Recorded separately in configs/paper_settings.json",
-  "rendered_figures_are_generated_outputs": "Selected RQ1 PNG/PDF committed; all four figures can be rendered with scripts/plot_review_figures.py",
-  "validation_date": "2026-10-02",
+  "rendered_figures_are_generated_outputs": "Figure 4 PNG/PDF committed; all four figures can be rendered with scripts/plot_review_figures.py",
+  "validation_date": "2026-12-18",
   "rq1_correlations_recomputed": 324,
-  "rq1_displayed_regions_verified": 81,
-  "rq1_displayed_token_inputs_verified": 733,
   "rq1_bar_segments_verified": 80,
-  "rq1_redraw_pixel_identical": true,
-  "rq1_region_ids_verified": "1\u201381"
+  "rq1_region_ids_verified": "1\u201381",
+  "rq1_defined_regions_verified": 81,
+  "rq1_token_inputs_verified": 733,
+  "rq1_region_definition": "81 regions and code-supported categories defined before counting positive correlations; 75% shares are descriptive only."
 }

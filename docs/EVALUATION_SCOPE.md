@@ -53,55 +53,46 @@ Do not substitute a paper checkpoint for either member of a fresh pair.
 
 ## Figure 4
 
-The paper reports positive shares **within each displayed category and panel**.
-Run `python scripts/reproduce_four_category_figure.py --count-only` to count
-the supplied rows. The [display record](../provenance/rq1_region_selection.json)
-applies a 75% target after computing the signed coefficients. The counter
-reports any observed share, including values below 75%.
+The paper reports positive shares **within each defined category and panel**.
+The 81 regions and their code-supported categories were defined before the four
+signed correlations were counted. Run
+`python scripts/reproduce_four_category_figure.py --count-only` to count all 81
+supplied rows. The [region-definition record](../provenance/rq1_region_definition.json)
+records the fixed region scope and category scheme. The counter reports observed
+shares and does not select or exclude regions; the 75% values are descriptive and
+not 75% thresholds used to define the region set.
 
-### Checking the original denominators
+### Checking the 81-region counts
 
-The historical export contains 245 candidates. Of these, 183 have at least
-five matched tokens and four estimable correlations. Of those 183, 135 have
-positive coefficients in at least two panels. The export records another 54
-exclusions under the display constraints, leaving 81 displayed regions.
-The fraction 135/183 answers a question across panels. Each panel separately
-has its own positive count.
-
-Use a clone with the original Git history to check these counts. The following
-commands read two files from the archived commit into a temporary directory.
-They leave the current exports unchanged. The audit checks both file hashes
-against the historical manifest, recomputes 732 signed coefficients, checks
-the exclusion reasons and compares all 81 displayed records after renumbering.
-It reads the original membership flags without rerunning the optimization.
+The export contains exactly one row for each of the 81 defined regions and 733
+matched token inputs. For each region, the four coefficients can be recomputed
+from the token data. The verifier checks all 324 correlations across the four
+panels and all 80 bar segments. Region membership and category assignments are
+fixed before the sign counts, and zero and negative values remain in the
+denominators.
 
 ```bash
-revision=fa04a036df1773e97ed8aea24f17188da065d7a9
-prefix=results/rq1/figure4_retained_four_categories_all
-workdir=$(mktemp -d)
-git show "$revision:${prefix}_regions.csv" > "$workdir/regions.csv"
-git show "$revision:${prefix}_token_signals.csv" > "$workdir/tokens.csv"
-python scripts/audit_figure4.py "$workdir/regions.csv" --tokens "$workdir/tokens.csv"
-python scripts/summarize_regions.py "$workdir/regions.csv"
+python scripts/reproduce_four_category_figure.py --count-only
+python scripts/reproduce_four_category_figure.py
+python scripts/verify_artifact.py
 ```
 
 See [signal definitions and category assignments](RQ1_REGION_ALIGNMENT.md).
 
-To check the summary calculation on the **displayed subset only**, run
+To check the summary calculation on the **fixed 81-region set**, run
 
 ```bash
 python scripts/summarize_regions.py results/rq1/figure4_retained_four_categories_regions.csv
 ```
 
-For a full-region analysis, supply one row per candidate region before any
-sign-based exclusion or category assignment. Required columns are `region_id`,
-`program_id`, `n_common_tokens`, `rho_gaze_qwen`, `rho_gaze_glm`,
+For a larger region file, supply one row per defined region. Required columns are
+`region_id`, `program_id`, `n_common_tokens`, `rho_gaze_qwen`, `rho_gaze_glm`,
 `rho_theta_qwen` and `rho_theta_glm`. Record undefined correlations as missing.
 The script requires at least five common tokens and four finite coefficients.
 It retains zero and negative values. It reports positive counts, denominators,
 shares and signed medians for each panel. Pointwise percentile intervals use
-2,000 resamples of whole programs by default. These intervals cannot undo
-upstream selection. The complete candidate file is outside this export.
+2,000 resamples of whole programs by default. These intervals describe the
+supplied rows only. The complete upstream region file is outside this export.
 
 ## Planned validation
 

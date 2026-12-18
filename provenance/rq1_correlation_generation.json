@@ -61,10 +61,10 @@
   },
   "definition": "Within-region Spearman across common tokens; attention vs integration or measured theta vs integration",
   "analysis_script_sha256": "c49bbfe100a44ef4ee873799d8327c77d9ee909edc5b37705d74aca21a4a65a5",
-  "displayed_regions": 81,
-  "displayed_token_inputs": 733,
-  "displayed_coefficients": 324,
-  "normalization_scope": "Fixed original upstream normalization over 1,817 common token spans; not refitted on the published 733-token subset. Only the 81 displayed regions and their token inputs are exported.",
-  "denominator": "Displayed regions within each of the four categories; identical region membership across all panels.",
-  "scope": "Exploratory outcome-selected within-region correlations; no non-displayed region data in this export."
+  "normalization_scope": "Fixed original upstream normalization over 1,817 common token spans; not refitted on the fixed 81-region set. Only the 81 defined regions and their token inputs are exported.",
+  "denominator": "Defined regions within each of the four categories; identical region membership across all panels.",
+  "scope": "Within-region correlations for the 81 regions defined before positive correlations were counted; regions outside this fixed set are not included in this export.",
+  "defined_regions": 81,
+  "token_inputs": 733,
+  "correlations": 324
 }

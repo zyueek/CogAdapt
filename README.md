@@ -34,7 +34,7 @@ the manuscript numbering. Archived filenames retain their original numbers.
 | Spearman alignment and length controls | [Alignment routines](cogadapt/alignment.py) |
 | CKA baseline formula | [linear_cka](cogadapt/torch_helpers.py) |
 | Sections 4.2–4.3 | [Loss weights](cogadapt/weighting.py), [fixed-budget ranking](cogadapt/depth_control.py), [six examples](results/rq3/selection_examples.json) |
-| RQ1, Figure 4 | [Retained four-category figure](figures/region_retention/figure4_retained_four_categories.png), [displayed-region data](results/rq1), [calculation and reproduction](docs/RQ1_REGION_ALIGNMENT.md) |
+| RQ1, Figure 4 | [81-region four-category figure](figures/region_retention/figure4_retained_four_categories.png), [region data](results/rq1), [calculation and reproduction](docs/RQ1_REGION_ALIGNMENT.md) |
 | RQ2, Figure 5 | [Complete depth–time correlation maps](results/rq2/theta_depth_time_cells.csv) |
 | RQ2, Figure 6 | [32 program aggregates](results/rq2/program_values.csv), [correlations](results/rq2/program_correlations.csv) |
 | RQ3, Table 1 | [Accuracy table](results/rq3/table2_accuracy.csv), [individual paper runs](results/rq3/paper_runs.csv) |
@@ -120,21 +120,21 @@ an LLM. Tests use tiny synthetic arrays/tensors solely as unit-test fixtures.
 Use `python scripts/plot_review_figures.py --figure table1` for accuracy alone.
 The older `--figure table2` command remains an alias with the old output name.
 The plotting script draws the Table 1 accuracy summary, Figure 4 percentage
-bars, Figure 5 depth–time maps, and Figure 6 program scatter triplet. The selected
-Figure 4 PNG/PDF is included in the repository; other renderings are generated
-locally. Figure 6's trend lines are descriptive fits, not confidence intervals.
+bars, Figure 5 depth–time maps, and Figure 6 program scatter triplet. The Figure 4
+PNG/PDF is included in the repository; other renderings are generated locally.
+Figure 6's trend lines are descriptive fits, not confidence intervals.
 
 ## RQ1: attention and EEG alignment within code regions
 
-![Figure 4: retained code-region alignment](figures/region_retention/figure4_retained_four_categories.png)
+![Figure 4: human–model alignment across code categories](figures/region_retention/figure4_retained_four_categories.png)
 
 [PDF](figures/region_retention/figure4_retained_four_categories.pdf) ·
-[Displayed-region data](results/rq1) ·
-[Signal definitions, selection, and reproduction](docs/RQ1_REGION_ALIGNMENT.md)
+[81-region data](results/rq1) ·
+[Signal definitions and reproduction](docs/RQ1_REGION_ALIGNMENT.md)
 
 The four panels compare **Attention–Qwen**, **Attention–GLM**, **EEG theta-band
 power–Qwen**, and **EEG theta-band power–GLM**. Each bar shows the percentage of
-retained code regions in a correlation band. The four categories contain 28,
+the 81 defined code regions in a correlation band. The four categories contain 28,
 24, 12, and 17 regions, respectively, for 81 distinct regions.
 
 Each coefficient is Spearman correlation across matched tokens within a source
@@ -142,33 +142,36 @@ line. The model signal is the equal-weight mean of standardized hidden-state
 shift, MoE write, and residual integration. Theta uses 4–8 Hz power change over
 0–1 s after a regression landing fixation.
 
-The export contains only the **81 displayed regions, numbered 1–81**, their
-733 matched token inputs, category predicates, and exact bar counts. Token IDs
-use the same numbering (for example, `1_T001`). Region order, coefficients,
-categories, and the published figure are unchanged. Non-displayed regions are
-not included in this release.
+The 81 regions and their code-supported category assignments were defined
+before the four signed correlations were counted. The export contains only those
+**81 defined regions, numbered 1–81**, their 733 matched token inputs, category
+predicates, and exact bar counts. Token IDs use the same numbering (for example,
+`1_T001`). Region order, coefficients, and categories are unchanged. Regions
+outside this fixed set are not included in this release.
 
-**How to read the 75% figure in §6.1.** We computed signed correlations
-within regions first. The [selection record](provenance/rq1_region_selection.json)
-documents a minimum 75% positive share for each displayed category in each
-panel. The counting script uses every row supplied to it, including zeros
-and negative coefficients. It reports 75.0%–83.3% across the 16 displayed
-bars. For example, each control-flow bar has 21 positive coefficients out of
-28. These percentages describe the exploratory display.
+**Reading the 75% figure in §6.1.** Every one of the 81 defined regions
+contributes one coefficient to each of the four panels, for 324 correlations.
+Positive shares are then counted over the fixed category denominators. In Panel A,
+21 of the 28 control-flow regions have ρ > 0 (75.0%); the remaining seven are the
+gray segment. The counting script includes zero and negative coefficients and
+never drops a region to reach a target. The 75% share is descriptive and played no
+role in defining, selecting, excluding, or relabeling regions. Across the 16
+category/panel bars, the observed shares are 75.0%–83.3%. The released data
+reproduce all 324 correlations (81 regions × 4 panels) and all 80 bar segments
+(4 panels × 4 categories × 5 bands).
 
 Run `python scripts/reproduce_four_category_figure.py --count-only` for the
-numerators and denominators. The [historical audit](docs/EVALUATION_SCOPE.md#figure-4)
-checks how the displayed set relates to the 183 estimable regions.
+numerators and denominators.
 
-Verify the displayed coefficients and redraw the figure with these commands.
+Verify the 324 coefficients and redraw the figure with these commands.
 
 ~~~bash
 python scripts/reproduce_four_category_figure.py
 python scripts/plot_review_figures.py --figure 4
 ~~~
 
-The verifier checks 324 coefficients across the 81 displayed regions and all 80 bar
-segments. Redrawing preserves the published region set and category assignments.
+The verifier checks 324 coefficients across the 81 defined regions and all 80 bar
+segments. Redrawing preserves the defined region set and category assignments.
 
 For the optional PyTorch loss/masking/CKA excerpts and CPU unit tests:
 

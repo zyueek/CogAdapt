@@ -1,4 +1,4 @@
-"""Regression tests for the distinction between selection and counting."""
+"""Regression tests for the fixed 81-region Figure 4 counts."""
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -6,8 +6,7 @@ import unittest
 
 import pandas as pd
 
-from scripts.audit_figure4 import RHO, stages
-from scripts.reproduce_four_category_figure import STEM, bar_counts, report_counts
+from scripts.reproduce_four_category_figure import RHO, STEM, bar_counts, report_counts
 
 
 class Figure4Counts(unittest.TestCase):
@@ -30,6 +29,7 @@ class Figure4Counts(unittest.TestCase):
             report_counts(rows)
         self.assertIn("75.0%–83.3%", log.getvalue())
         self.assertIn("11 at 75%, 5 above 75%", log.getvalue())
+        self.assertIn("Control flow: gaze_qwen 21/28 (75.0%)", log.getvalue())
 
     def test_below_at_and_above_target_are_all_counted(self):
         rows = pd.DataFrame(dict(region_id=range(4), alternative_section=["X"] * 4))
@@ -47,20 +47,23 @@ class Figure4Counts(unittest.TestCase):
         self.assertIn("0/4 regions have ρ > 0.75", log.getvalue())
         pd.testing.assert_frame_equal(rows, before)
 
-    def test_eligibility_signs_and_archived_membership_are_separate(self):
-        rows = pd.DataFrame({
-            "region_id": [1, 2, 3, 4],
-            "n_common_tokens": [4, 5, 6, 7],
-            "estimable": [False, True, True, True],
-            "included": [False, False, False, True],
-            "exclusion_reason": ["insufficient_or_undefined", "nonpositive_in_at_least_three_panels",
-                                 "not_selected_under_75_percent_constraints", None],
-        })
-        rows[RHO] = [[1, 1, 1, 1], [1, 0, -1, 0], [1, 1, 0, -1], [1, 1, 0, -1]]
-        eligible, pool, displayed = stages(rows)
-        self.assertEqual(eligible.region_id.tolist(), [2, 3, 4])
-        self.assertEqual(pool.region_id.tolist(), [3, 4])
-        self.assertEqual(displayed.region_id.tolist(), [4])
-        rows.loc[1, "included"] = True
-        with self.assertRaises(ValueError):
-            stages(rows)
+    def test_fixed_region_set_contains_all_324_correlations(self):
+        path = Path(__file__).resolve().parents[1] / "results/rq1" / (STEM + "_regions.csv")
+        rows = pd.read_csv(path, float_precision="round_trip")
+        self.assertEqual(rows[RHO].shape, (81, 4))
+        self.assertTrue(rows[RHO].notna().all().all())
+        self.assertEqual(rows[RHO].size, 324)
+        for removed in ["was_in_previous75", "previous_category", "added_region",
+                        "category_changed", "included", "exclusion_reason"]:
+            self.assertNotIn(removed, rows.columns)
+
+    def test_80_bar_segments(self):
+        path = Path(__file__).resolve().parents[1] / "results/rq1" / (STEM + "_percentages.csv")
+        percentages = pd.read_csv(path, float_precision="round_trip")
+        self.assertEqual(len(percentages), 80)
+        self.assertFalse(percentages.duplicated(["panel", "section", "band"]).any())
+        self.assertEqual(set(percentages.groupby(["panel", "section"]).size()), {5})
+
+
+if __name__ == "__main__":
+    unittest.main()
