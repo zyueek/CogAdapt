@@ -215,6 +215,26 @@ region rows and alternative category schemes are not exported.
 | Scalar / other | 17 | 17 | 0 |
 | **Total** | **81** | **68** | **13** |
 
+## Checking the 75% criterion
+
+The positive share equals the number of regions with ρ > 0 divided by the
+number of displayed regions in that category. Each fraction below uses the
+same denominator across the four panels. No coefficient magnitude cutoff
+enters the calculation.
+
+| Displayed group | Attention–Qwen | Attention–GLM | Theta–Qwen | Theta–GLM |
+|---|---:|---:|---:|---:|
+| Control flow | 21/28 | 21/28 | 21/28 | 21/28 |
+| Calls / returns | 18/24 | 18/24 | 18/24 | 18/24 |
+| Array expressions | 10/12 | 9/12 | 9/12 | 9/12 |
+| Scalar / other | 14/17 | 13/17 | 13/17 | 13/17 |
+
+Eleven bars equal 75% and five exceed it. The maximum is 10/12 (83.3%).
+The separate [historical audit](EVALUATION_SCOPE.md#figure-4) checks the
+selection record against the original full region file. Only that audit
+checks the recorded display constraints. The counter and redraw retain the
+supplied assignments.
+
 ## How the bars are calculated
 
 Use five bins: `rho ≤ 0`, `0 < rho < 0.30`, `0.30 ≤ rho < 0.50`,

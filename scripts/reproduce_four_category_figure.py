@@ -26,28 +26,41 @@ BANDS=[("ρ ≤ 0","#b8b5b0"),("0 < ρ < 0.30","#b6d8e8"),("0.30 ≤ ρ < 0.50",
        ("0.50 ≤ ρ < 0.70","#257c9e"),("0.70 ≤ ρ ≤ 1.00","#123e5a")]
 
 
-def report_counts(shown):
-    """Count all supplied regions. The 75% comparison is descriptive only."""
-    coefficients = shown[["rho_" + panel for panel in PAIRS]]
-    if not np.isfinite(coefficients.to_numpy()).all():
+def bar_counts(shown):
+    """Count rho > 0 over every supplied row in its assigned category."""
+    cols = ["rho_" + panel for panel in PAIRS]
+    coefficients = shown[cols]
+    if shown.empty or not np.isfinite(coefficients.to_numpy()).all():
         raise ValueError("Expected finite region correlations in all four panels")
     if shown.region_id.isna().any() or not shown.region_id.is_unique or shown.alternative_section.isna().any():
         raise ValueError("Expected one category per unique region ID")
+    # Keep zero and negative coefficients in the denominator of every panel.
+    grouped = coefficients.gt(0).groupby(shown.alternative_section, sort=False, observed=True)
+    return grouped.sum(), grouped.size()
 
-    # Integer arithmetic keeps the exact 75% boundary independent of rounding.
-    positive = coefficients.gt(0).groupby(shown.alternative_section, sort=False)
-    counts, totals = positive.sum(), positive.size()
+
+def report_counts(shown):
+    """Describe the supplied groups after counting. Never change their membership."""
+    counts, totals = bar_counts(shown)
+    fractions = counts.div(totals, axis=0)
+    print(f"Supplied regions: {len(shown)}. Each share uses all rows in its category.")
     for category, row in counts.iterrows():
         n = totals.loc[category]
         print(f"{category}: " + ", ".join(
-            f"{panel} {value}/{n}" for panel, value in zip(PAIRS, row, strict=True)
+            f"{panel} {value}/{n} ({100 * value / n:.1f}%)"
+            for panel, value in zip(PAIRS, row, strict=True)
         ))
+    shares = fractions.to_numpy()
+    print(f"Observed positive shares across {shares.size} bars: "
+          f"{100 * shares.min():.1f}%–{100 * shares.max():.1f}%.")
+    # Compare exact integer counts with 3/4 only after forming all denominators.
     delta = 4 * counts.to_numpy() - 3 * totals.to_numpy()[:, None]
     print(f"Bars by share of positive correlations (ρ > 0): "
           f"{(delta < 0).sum()} below 75%, {(delta == 0).sum()} at 75%, "
           f"{(delta > 0).sum()} above 75%.")
-    print(f"Individual regions with ρ > 0.75 in any panel: "
-          f"{coefficients.gt(0.75).any(axis=1).sum()}/{len(shown)}.")
+    strong = shown[list(counts.columns)].gt(0.75).any(axis=1).sum()
+    print(f"Separate magnitude check: {strong}/{len(shown)} regions have ρ > 0.75 in any panel.")
+    return counts, totals
 
 
 def verify(folder):
@@ -86,6 +99,10 @@ def verify(folder):
             checked+=1
     assert checked==324
     assert shown.was_in_previous75.sum()==68 and shown.added_region.sum()==13
+    counts, totals = bar_counts(shown)
+    saved = denominators.set_index("category", verify_integrity=True)
+    assert set(saved.index) == set(totals.index)
+    assert set(percentages.section) == set(totals.index)
     for (panel,section),rows in percentages.groupby(["panel","section"],sort=False):
         current=shown[shown.alternative_section.eq(section)]
         values=current["rho_"+panel].to_numpy()
@@ -94,8 +111,15 @@ def verify(folder):
         assert rows.denominator_regions.eq(len(current)).all()
         np.testing.assert_allclose(rows.percentage,100*rows.region_count/len(current))
         assert np.isclose(rows.percentage.sum(),100)
-        assert denominators.loc[denominators.category.eq(section),"regions"].iloc[0]==len(current)
+        # Section 6.1 counts positive regions, independently of the color bins.
+        assert rows.band.tolist() == [label for label, _ in BANDS]
+        n_positive = counts.loc[section, "rho_" + panel]
+        assert n_positive == rows.region_count.iloc[1:].sum()
+        assert saved.loc[section, "regions"] == totals.loc[section]
+        assert saved.loc[section, "nonpositive_" + panel] == totals.loc[section] - n_positive
     print(f"Verified {checked} correlations across 81 plotted regions (IDs 1–81), 733 displayed tokens and 80 bar segments.")
+    print("Figure 4 uses a previously selected display subset. The archived 75% target "
+          "applied to category/panel shares after calculating signed correlations.")
     report_counts(shown)
     return percentages,denominators
 

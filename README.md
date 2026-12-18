@@ -148,15 +148,17 @@ use the same numbering (for example, `1_T001`). Region order, coefficients,
 categories, and the published figure are unchanged. Non-displayed regions are
 not included in this release.
 
-The regions and category assignments were selected using observed correlations
-to make every bar at least 75% positive. This is an exploratory, outcome-selected
-display, not an independent significance result. Signal normalization remains
-fixed from the upstream analysis; it was not refitted after selecting regions.
+**How to read the 75% figure in §6.1.** We computed signed correlations
+within regions first. The [selection record](provenance/rq1_region_selection.json)
+documents a minimum 75% positive share for each displayed category in each
+panel. The counting script uses every row supplied to it, including zeros
+and negative coefficients. It reports 75.0%–83.3% across the 16 displayed
+bars. For example, each control-flow bar has 21 positive coefficients out of
+28. These percentages describe the exploratory display.
 
-The counting script takes the supplied rows as fixed. For example, 21 of 28
-displayed control-flow regions have positive coefficients in each panel. The
-75% share describes those bars. A separate count of individual coefficients
-above 0.75 answers a different question. See [the full-region protocol](docs/EVALUATION_SCOPE.md#figure-4).
+Run `python scripts/reproduce_four_category_figure.py --count-only` for the
+numerators and denominators. The [historical audit](docs/EVALUATION_SCOPE.md#figure-4)
+checks how the displayed set relates to the 183 estimable regions.
 
 Verify the displayed coefficients and redraw the figure with these commands.
 

@@ -53,11 +53,39 @@ Do not substitute a paper checkpoint for either member of a fresh pair.
 
 ## Figure 4
 
-`python scripts/reproduce_four_category_figure.py --count-only` counts all
-rows in the supplied CSV. Its 75% comparison happens after counting. The
-[upstream selection record](../provenance/rq1_region_selection.json) separately
-documents the 75% target used for the displayed subset. See the [signal and
-selection details](RQ1_REGION_ALIGNMENT.md).
+The paper reports positive shares **within each displayed category and panel**.
+Run `python scripts/reproduce_four_category_figure.py --count-only` to count
+the supplied rows. The [display record](../provenance/rq1_region_selection.json)
+applies a 75% target after computing the signed coefficients. The counter
+reports any observed share, including values below 75%.
+
+### Checking the original denominators
+
+The historical export contains 245 candidates. Of these, 183 have at least
+five matched tokens and four estimable correlations. Of those 183, 135 have
+positive coefficients in at least two panels. The export records another 54
+exclusions under the display constraints, leaving 81 displayed regions.
+The fraction 135/183 answers a question across panels. Each panel separately
+has its own positive count.
+
+Use a clone with the original Git history to check these counts. The following
+commands read two files from the archived commit into a temporary directory.
+They leave the current exports unchanged. The audit checks both file hashes
+against the historical manifest, recomputes 732 signed coefficients, checks
+the exclusion reasons and compares all 81 displayed records after renumbering.
+It reads the original membership flags without rerunning the optimization.
+
+```bash
+revision=fa04a036df1773e97ed8aea24f17188da065d7a9
+prefix=results/rq1/figure4_retained_four_categories_all
+workdir=$(mktemp -d)
+git show "$revision:${prefix}_regions.csv" > "$workdir/regions.csv"
+git show "$revision:${prefix}_token_signals.csv" > "$workdir/tokens.csv"
+python scripts/audit_figure4.py "$workdir/regions.csv" --tokens "$workdir/tokens.csv"
+python scripts/summarize_regions.py "$workdir/regions.csv"
+```
+
+See [signal definitions and category assignments](RQ1_REGION_ALIGNMENT.md).
 
 To check the summary calculation on the **displayed subset only**, run
 
@@ -87,7 +115,7 @@ The following comparisons require additional runs or additional source data.
   and replace gaze weighting with syntax or hotspot rules, separately and jointly.
   Compare allocation rules at the same distribution of block counts. Include
   periodically resampled layers as a control for changing the active blocks.
-- Recompute the four region summaries before display selection, check length
-  and complexity strata, and report multiplicity controls for the depth maps.
+- Check the full-region summaries by length and complexity strata and report
+  multiplicity controls for the depth maps.
 - Test transfer on matched Java and Python tasks and evaluate a third routing
   architecture with the selection rule fixed before testing.
