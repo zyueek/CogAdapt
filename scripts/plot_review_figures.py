@@ -40,7 +40,7 @@ def save(fig, output, name):
     plt.close(fig)
 
 
-def accuracy(output):
+def accuracy(output, legacy=False):
     data = rows("results/rq3/table2_accuracy.csv")
     methods = ["Regular FT", "Random-K6", "CKA-K6", "CogAdapt"]
     colors = ["#7a7a7a", "#95876a", "#6f8391", "#225e68"]
@@ -70,7 +70,7 @@ def accuracy(output):
     fig.text(.5, -.01, "Random-K6 bars show sample SD across the paper's three masks; not confidence intervals.",
              ha="center", fontsize=9, color="#555555")
     fig.tight_layout(rect=(0, .02, 1, .83))
-    save(fig, output, "table2_accuracy")
+    save(fig, output, "table2_accuracy" if legacy else "table1_accuracy")
 
 
 def region_alignment(output):
@@ -148,14 +148,17 @@ def program_triangle(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "figures")
-    parser.add_argument("--figure", choices=["all", "4", "5", "6", "table2"], default="all")
+    parser.add_argument("--figure", choices=["all", "4", "5", "6", "table1", "table2"], default="all")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": 11, "axes.labelsize": 11,
         "axes.titlesize": 12, "pdf.fonttype": 42, "figure.facecolor": "white",
     })
-    plots = {"table2": accuracy, "4": region_alignment, "5": theta_heatmap, "6": program_triangle}
+    if args.figure == "table2":  # Compatibility with older artifact commands.
+        accuracy(args.output_dir, legacy=True)
+        return
+    plots = {"table1": accuracy, "4": region_alignment, "5": theta_heatmap, "6": program_triangle}
     for key, plot in plots.items():
         if args.figure in ("all", key):
             plot(args.output_dir)

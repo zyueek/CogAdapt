@@ -12,6 +12,19 @@ Each colored bar is a percentage distribution of **region-level correlations**.
 The numeric correlations are calculated across matched tokens **within each
 region**, before selecting regions or assigning the displayed categories.
 
+## Calculation, display and counting
+
+1. Compute four signed correlations per estimable region before grouping.
+2. Select the displayed regions and their categories using the recorded
+   [display constraints](../provenance/rq1_region_selection.json).
+3. Count every supplied row in each category. The counting code never drops
+   a row to reach 75%. A 75% positive share means that three quarters of
+   coefficients exceed zero. It does not impose a minimum magnitude of 0.75.
+
+For a separate summary that uses all estimable rows in a supplied CSV,
+see the [panel analysis](EVALUATION_SCOPE.md#figure-4). The released rows
+alone describe the displayed subset.
+
 ## EEG terminology
 
 The figure uses **EEG theta-band power** as the short panel label. The full

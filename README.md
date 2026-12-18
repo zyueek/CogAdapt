@@ -1,7 +1,6 @@
 # CogAdapt
 
-Selected review artifact for **CogAdapt: Cognitive-Informed Sparse Adaptation of
-LLM Models for Code Generation**.
+Review artifact for **CogAdapt: Cognition-informed Sparse Adaptation of Code LLMs**.
 
 CogAdapt studies human code-reading signals and MoE models for code generation.
 Downstream fine-tuning uses ordinary coding instructions and reference solutions.
@@ -13,6 +12,20 @@ end-to-end reproduction package.** It does not contain training launchers, model
 weights, raw human recordings, benchmark prompts/solutions/tests, or the original
 workspace history.
 
+## Checking the main claims
+
+The paired comparisons in [Table 1](results/rq3/paired_dynamic_vs_regular.csv)
+cover the complete method versus Regular FT. On LiveCodeBench, Qwen solved
+21 tasks that Regular FT missed and missed two that Regular FT solved. For
+GLM the corresponding counts were 12 and one. These give net gains of 19
+and 11 tasks. The [verification script](scripts/verify_artifact.py) reconstructs
+these pairs and the exact two-sided McNemar tests from binary outcomes.
+
+The [evaluation guide](docs/EVALUATION_SCOPE.md) separates those comparisons
+from a fixed-budget test of the depth prior. It also explains which checks
+require additional data. The [paper map](docs/PAPER_ARTIFACT_MAP.md) uses
+the manuscript numbering. Archived filenames retain their original numbers.
+
 ## What is included
 
 | Paper component | Review code / result |
@@ -20,11 +33,12 @@ workspace history.
 | Weighted causal loss, gradient eligibility, inference activation | [Selected PyTorch routines](cogadapt/torch_helpers.py) |
 | Spearman alignment and length controls | [Alignment routines](cogadapt/alignment.py) |
 | CKA baseline formula | [linear_cka](cogadapt/torch_helpers.py) |
+| Sections 4.2–4.3 | [Loss weights](cogadapt/weighting.py), [fixed-budget ranking](cogadapt/depth_control.py), [six examples](results/rq3/selection_examples.json) |
 | RQ1, Figure 4 | [Retained four-category figure](figures/region_retention/figure4_retained_four_categories.png), [displayed-region data](results/rq1), [calculation and reproduction](docs/RQ1_REGION_ALIGNMENT.md) |
 | RQ2, Figure 5 | [Complete depth–time correlation maps](results/rq2/theta_depth_time_cells.csv) |
 | RQ2, Figure 6 | [32 program aggregates](results/rq2/program_values.csv), [correlations](results/rq2/program_correlations.csv) |
-| RQ3, Table 2 | [Accuracy table](results/rq3/table2_accuracy.csv), [individual paper runs](results/rq3/paper_runs.csv) |
-| RQ3, Table 3 | [Training-efficiency table](results/rq3/table3_training_efficiency.csv) |
+| RQ3, Table 1 | [Accuracy table](results/rq3/table2_accuracy.csv), [individual paper runs](results/rq3/paper_runs.csv) |
+| RQ3, Table 2 | [Training-efficiency table](results/rq3/table3_training_efficiency.csv) |
 | Paired correctness checks | [Binary task outcomes](results/rq3/task_outcomes.csv), [saved paired statistics](results/rq3/paired_dynamic_vs_regular.csv) |
 | Settings and provenance | [Portable settings](configs/paper_settings.json), [source-excerpt manifest](provenance/code_excerpts.json), [result manifest](provenance/results_manifest.json) |
 
@@ -37,7 +51,7 @@ See [implementation and interpretation notes](docs/IMPLEMENTATION_NOTES.md) for
 the distinctions between the manuscript's conceptual descriptions and the
 recorded feature definitions.
 
-## Paper accuracy
+## Table 1 — archived accuracy columns
 
 Execution pass@1 (%); Random-K6 is mean ± sample standard deviation across the
 three masks used in the paper. Each individual condition uses its first complete
@@ -57,8 +71,8 @@ Random-mask cohorts are explicit:
 - Training seed remains **90317** for every run. Mask-seed variation is not
   training-seed replication.
 
-Only these paper cohorts are included. This snapshot is not a complete archive
-of every experiment or random mask explored during development.
+The 24 runs cover the four methods above. Table 1 also reports All-Block,
+Model-Only, No-EEG and No-Gaze. Their task-level outcomes are outside this export.
 
 Regular FT is the matched **all-block attention-LoRA/router** control, not
 full-parameter tuning of the entire model. The reported comparison evaluates
@@ -69,7 +83,7 @@ The paired task-bootstrap intervals exclude zero for the LiveCodeBench gains
 Historical configuration selection and single-seed training limit confirmatory
 interpretation. See the [paired statistics](results/rq3/paired_dynamic_vs_regular.csv).
 
-## Training selectivity
+## Table 2 — training selectivity
 
 | Model / benchmark | Mean eligible blocks | Mean eligible parameters | Installed adaptation pool | Eligibility reduction |
 |---|---:|---:|---:|---:|
@@ -79,7 +93,7 @@ interpretation. See the [paired statistics](results/rq3/paired_dynamic_vs_regula
 | GLM / BCB | 6.55 / 47 | 3.733M | 27.061M | 86.21% |
 
 These are per-unique-training-example gradient-eligibility counts, not reductions
-in model size, installed adapter capacity, or total computation. Table 3's
+in model size, installed adapter capacity, or total computation. Table 2's
 instrumented training replicas show 2.53–5.87% lower training-loop wall time and
 2.12–4.55% lower measured GPU energy. Offline preprocessing is outside that
 measurement. The current method does **not** provide an inference-speed advantage.
@@ -93,6 +107,7 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/verify_artifact.py
+python scripts/check_depth_control.py
 python -m unittest discover -s tests -v
 python scripts/plot_review_figures.py
 ~~~
@@ -102,7 +117,9 @@ recalculates aggregate correlations, and validates exported-file and
 source-excerpt hashes. It does not train or evaluate
 an LLM. Tests use tiny synthetic arrays/tensors solely as unit-test fixtures.
 
-The plotting script draws the Table 2 accuracy summary, Figure 4 percentage
+Use `python scripts/plot_review_figures.py --figure table1` for accuracy alone.
+The older `--figure table2` command remains an alias with the old output name.
+The plotting script draws the Table 1 accuracy summary, Figure 4 percentage
 bars, Figure 5 depth–time maps, and Figure 6 program scatter triplet. The selected
 Figure 4 PNG/PDF is included in the repository; other renderings are generated
 locally. Figure 6's trend lines are descriptive fits, not confidence intervals.
@@ -136,7 +153,12 @@ to make every bar at least 75% positive. This is an exploratory, outcome-selecte
 display, not an independent significance result. Signal normalization remains
 fixed from the upstream analysis; it was not refitted after selecting regions.
 
-Verify every coefficient and redraw this figure without the original workspace:
+The counting script takes the supplied rows as fixed. For example, 21 of 28
+displayed control-flow regions have positive coefficients in each panel. The
+75% share describes those bars. A separate count of individual coefficients
+above 0.75 answers a different question. See [the full-region protocol](docs/EVALUATION_SCOPE.md#figure-4).
+
+Verify the displayed coefficients and redraw the figure with these commands.
 
 ~~~bash
 python scripts/reproduce_four_category_figure.py

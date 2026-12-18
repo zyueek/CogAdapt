@@ -53,6 +53,13 @@ def verify_hashes():
     return len(manifest["exports"]), len(excerpts["excerpts"])
 
 
+def exact_mcnemar(wins, losses):
+    """Two-sided exact test, conditional on the number of discordant tasks."""
+    n = wins + losses
+    tail = sum(math.comb(n, k) for k in range(min(wins, losses) + 1))
+    return min(1.0, 2 * tail / (2 ** n))
+
+
 def verify_accuracy():
     settings = json.loads((ROOT / "configs/paper_settings.json").read_text())
     runs = csv_rows("results/rq3/paper_runs.csv")
@@ -74,7 +81,7 @@ def verify_accuracy():
     for row in csv_rows("results/rq3/table2_accuracy.csv"):
         group = grouped[row["model"], row["benchmark"], row["condition"]]
         rates = [float(r["pass_at_1_percent"]) for r in group]
-        close(row["pass_at_1_percent"], np.mean(rates), "Table 2 mean")
+        close(row["pass_at_1_percent"], np.mean(rates), "Table 1 mean")
         if row["condition"] == "Random-K6":
             assert len(group) == 3
             expected_seeds = settings["paper_random_mask_seeds"][f"{row['model']}_{row['benchmark']}"]
@@ -83,7 +90,11 @@ def verify_accuracy():
             close(row["sample_sd_pp"], np.std(rates, ddof=1), "Random sample SD")
         else:
             assert len(group) == 1 and row["sample_sd_pp"] == ""
-    for row in csv_rows("results/rq3/paired_dynamic_vs_regular.csv"):
+    paired = csv_rows("results/rq3/paired_dynamic_vs_regular.csv")
+    assert len(paired) == 4 and {(r["model"], r["benchmark"]) for r in paired} == {
+        (m, b) for m in ("qwen", "glm") for b in ("lcb", "bcb")
+    }
+    for row in paired:
         stem = f"{row['model']}_{row['benchmark']}_"
         d, r = outcomes[stem + "dynamic"], outcomes[stem + "regular_ft"]
         assert d.keys() == r.keys()
@@ -92,6 +103,11 @@ def verify_accuracy():
                             ("both_correct", (1, 1)), ("both_wrong", (0, 0))]:
             assert int(row[field]) == counts[pair]
         close(row["delta_pass_pp"], 100 * (counts[1, 0] - counts[0, 1]) / len(d), "Paired delta")
+        p = exact_mcnemar(counts[1, 0], counts[0, 1])
+        close(row["mcnemar_p"], p, stem + "exact McNemar p", atol=1e-14)
+        # q belongs to the original 20-test family, only four contrasts are archived.
+        print(f"{stem}CogAdapt vs Regular FT: wins={counts[1, 0]}, losses={counts[0, 1]}, "
+              f"exact p={p:.7g}, archived q={float(row['original_family_bh_q']):.7g}")
     return len(runs), sum(map(len, outcomes.values()))
 
 

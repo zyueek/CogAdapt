@@ -1,13 +1,47 @@
 # Implementation and interpretation notes
 
-This is a deliberately partial review release tied to the supplied 21-page
-manuscript. It preserves executed definitions rather than silently changing code
-to match simplified prose. The full preprocessing, extraction, training, and
+This release documents the definitions used in the experiments. The full preprocessing, extraction, training, and
 evaluation runners are not included.
 
-## Gradient masking is different from forward masking
+## Task and token weights in Section 4.2
 
-During SFT, _mask_trainable changes requires_grad on attention LoRA and original
+[Weighting routines](../cogadapt/weighting.py) consume precomputed scores.
+The ridge model learns the relation between eight code features and mean
+theta activity on Java programs. For each unique training example, standardize
+the prediction using training statistics and clip it to [−2.5, 2.5] before
+passing it to `task_weights`. Multiply target similarity by
+`clip(exp(0.8 e), 0.4, 2)` and normalize to mean one before repetition.
+The clip limits apply to the multiplier before normalization.
+
+For gaze, average participant-standardized dwell, backward regression and
+revisit values. Shrink the category mean by `n / (n + 50)` for n observations
+and standardize across categories. The released mapper uses token pieces and
+category labels, including identifiers and operators. It does not align Java
+and Python AST nodes one-to-one. Missing categories receive score a = 0.
+Multiply `clip(exp(0.45 a), 0.65, 1.5)` by 1.35 on hotspot lines, then normalize
+within each completion. Prompt labels are ignored. The category fitting data
+and EEG predictor fitting code are outside the export.
+
+## Ranking in Section 4.3
+
+For each task, average responses over up to 16 sampled positions and
+standardize each metric across blocks. The score is
+`0.15 C + 0.25 J + 0.20 (H + W + I) + p`. C measures expert-choice confidence,
+J measures expert-set change, H measures relative hidden-state change, W
+measures relative MoE output size and I measures cosine similarity of the
+MoE output to the block update. Figure 5 motivated a manually specified depth
+preference. The coefficients, thresholds and bonuses are design choices.
+The signed map cells remain available in [the complete export](../results/rq2/theta_depth_time_cells.csv).
+
+The [Qwen](../cogadapt/selection_qwen.py) and [GLM](../cogadapt/selection_glm.py)
+excerpts specify the bonuses and required late block. Use the paper's
+`hard_blocks=10` override for both models. The Qwen excerpt defaults to eight.
+The [control](../cogadapt/depth_control.py) passes ten explicitly and holds
+the supplied difficulty fixed. See [the paired protocol](EVALUATION_SCOPE.md#depth-prior).
+
+## Gradient masking and forward masking in Sections 4.4–4.5
+
+During SFT, `_mask_trainable` changes requires_grad on attention LoRA and original
 router gate parameters. Expert weights remain frozen. Nonselected learned states
 are not switched off in that training forward pass.
 
@@ -21,7 +55,7 @@ window. This expression describes gradient eligibility, not the complete
 stateful AdamW update. Both dynamic and Regular FT install attention adapters
 throughout their candidate block pools.
 
-At inference, _activate_blocks sets selected LoRA scaling on, others off, and
+At inference, `_activate_blocks` sets selected LoRA scaling on, others off, and
 restores nonselected routers to base weights. This training/inference asymmetry
 is retained in the released code. Neither routine skips transformer blocks.
 
@@ -58,9 +92,9 @@ the replaced historical token/event summaries used block 31.
   metric. Its large association is not a held-out optimal-block confirmation.
 - The RQ2 router difficulty is an out-of-fold reading-time prediction, not a
   direct EEG measurement.
-- Table 2 uses exactly the paper's three Random-K6 masks per setting. These are
+- Table 1 uses exactly the paper's three Random-K6 masks per setting. These are
   listed in the settings and per-run tables; this is not a full search archive.
-- Table 3's reduction is per-example gradient eligibility, not model-size or
+- Table 2's reduction is per-example gradient eligibility, not model-size or
   backbone-FLOP reduction. Training costs come from instrumented replicas and
   exclude the offline human-data and sensitivity stages.
 - The saved paired q-values retain the original 20-comparison family. They are
